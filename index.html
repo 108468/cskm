@@ -28,7 +28,7 @@ const VALID_PASSWORDS = [
             return [];
         }
     }
-    
+    
     // 标记口令为已使用
     function markPasswordUsed(password) {
         const used = getUsedPasswords();
@@ -37,18 +37,18 @@ const VALID_PASSWORDS = [
             localStorage.setItem('used_passwords', JSON.stringify(used));
         }
     }
-    
+    
     // 检查口令是否已被使用
     function isPasswordUsed(password) {
         return getUsedPasswords().includes(password);
     }
-    
+    
     // 获取剩余可用口令数量
     function getRemainingCount() {
         const used = getUsedPasswords();
         return VALID_PASSWORDS.filter(p => !used.includes(p)).length;
     }
-    
+    
     // 主验证流程
     function verifyAccess() {
         // 检查是否还有可用口令
@@ -61,10 +61,10 @@ const VALID_PASSWORDS = [
             `;
             return;
         }
-        
+        
         // 弹窗输入口令
         const inputPassword = prompt('请输入访问口令：');
-        
+        
         // 用户取消输入
         if (inputPassword === null) {
             document.body.innerHTML = `
@@ -74,10 +74,10 @@ const VALID_PASSWORDS = [
             `;
             return;
         }
-        
+        
         // 检查口令是否有效
         const trimmedPassword = inputPassword.trim();
-        
+        
         // 口令不在有效列表中
         if (!VALID_PASSWORDS.includes(trimmedPassword)) {
             document.body.innerHTML = `
@@ -89,7 +89,7 @@ const VALID_PASSWORDS = [
             `;
             return;
         }
-        
+        
         // 口令已被使用
         if (isPasswordUsed(trimmedPassword)) {
             document.body.innerHTML = `
@@ -101,81 +101,18 @@ const VALID_PASSWORDS = [
             `;
             return;
         }
-        
+        
         // 验证通过，标记为已使用
         markPasswordUsed(trimmedPassword);
-        
+        
         // 可选：在控制台显示剩余口令数量（方便你管理）
         console.log(`✅ 口令 "${trimmedPassword}" 验证通过，剩余可用口令：${getRemainingCount()} 个`);
     }
-    
+    
     // 页面加载时执行验证
     window.addEventListener('DOMContentLoaded', verifyAccess);
 })();
 </script>
-
-<script>
-// ====== 配置区 ======
-const GITHUB_OWNER = '108468';     // 改成你自己的
-const GITHUB_REPO  = 'cskm';           // 改成你自己的
-const GITHUB_TOKEN = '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';     // 需要 Personal Access Token
-// ====================
-
-async function checkPassword(pwd) {
-  // 1. 搜索所有标题等于 pwd 且 label 为 unused 的 Issue
-  const url = `https://api.github.com/search/issues?q=repo:${GITHUB_OWNER}/${GITHUB_REPO}+is:issue+label:unused+"${encodeURIComponent(pwd)}"`;
-  const res = await fetch(url, {
-    headers: { Authorization: `Bearer ${GITHUB_TOKEN}` }
-  });
-  const data = await res.json();
-
-  if (data.total_count === 0) {
-    return { ok: false, msg: '口令不存在或已被使用' };
-  }
-
-  const issue = data.items[0]; // 取第一个匹配的
-  const issueNumber = issue.number;
-
-  // 2. 给这个 Issue 打上 used 标签（移除 unused）
-  const patchUrl = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/issues/${issueNumber}/labels`;
-  // 先移除 unused
-  await fetch(`${patchUrl}/unused`, {
-    method: 'DELETE',
-    headers: { Authorization: `Bearer ${GITHUB_TOKEN}` }
-  });
-  // 再加上 used
-  await fetch(patchUrl, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${GITHUB_TOKEN}`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({ labels: ['used'] })
-  });
-
-  return { ok: true, msg: '验证通过' };
-}
-
-// 页面加载时弹出口令输入框
-window.addEventListener('DOMContentLoaded', function() {
-  const pwd = prompt('请输入访问口令：');
-  if (!pwd) {
-    document.body.innerHTML = '<h2 style="text-align:center;margin-top:100px;">❌ 未输入口令，拒绝访问</h2>';
-    return;
-  }
-  
-  checkPassword(pwd).then(result => {
-    if (!result.ok) {
-      document.body.innerHTML = `<h2 style="text-align:center;margin-top:100px;">❌ ${result.msg}</h2>`;
-    }
-    // 验证通过，正常显示页面
-  }).catch(err => {
-    document.body.innerHTML = '<h2 style="text-align:center;margin-top:100px;">⚠️ 验证服务异常，请稍后再试</h2>';
-    console.error(err);
-  });
-});
-</script>
-
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
